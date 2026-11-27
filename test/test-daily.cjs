@@ -117,6 +117,14 @@ async function main() {
 
     reloaded.setCommentState('p1', 'c1', { status: 'replied' })
     assert.equal(reloaded.commentState('p1', 'c1').status, 'replied')
+
+    assert.equal(await reloaded.acquireLock(), true)
+    const blocked = new JsonState(file)
+    assert.equal(await blocked.acquireLock(), false)
+    await reloaded.releaseLock()
+    assert.equal(await blocked.acquireLock(), true)
+    await blocked.releaseLock()
+
     fs.rmSync(dir, { recursive: true, force: true })
   })
 
@@ -440,13 +448,16 @@ async function main() {
     assert.equal(published.result, 'published')
     assert.equal(service.state.data.published['2026-11-05'].postId, 'p1')
 
+    service.listMemories = async () => [memory('m2', '第二天也很开心', new Date(2026, 10, 6, 12))]
     service.publishContent = async () => { throw new Error('network down') }
-    await assert.rejects(() => service.runDigest('2026-11-05', 'scheduled'), /network down/)
-    assert.equal(service.state.data.pending.date, '2026-11-05')
+    await assert.rejects(() => service.runDigest('2026-11-06', 'scheduled'), /network down/)
+    assert.equal(service.state.data.pending.date, '2026-11-06')
     assert.match(service.state.data.pending.lastError, /network down/)
 
+    service.state.clearPending()
+    await service.state.save()
     service.publishContent = async () => ({ outcome: 'unknown' })
-    const unknown = await service.runDigest('2026-11-05', 'manual')
+    const unknown = await service.runDigest('2026-11-06', 'manual')
     assert.equal(unknown.result, 'unknown')
     assert.equal(service.state.data.pending.unknown, true)
     fs.rmSync(dir, { recursive: true, force: true })
