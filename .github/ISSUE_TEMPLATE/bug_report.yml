@@ -1,0 +1,90 @@
+name: 缺陷报告
+description: 报告一个可复现的问题（报错、行为异常、结果不符合预期）
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。请尽量把下面的信息填完整——版本、复现步骤和报错日志决定了问题能不能被定位。
+
+        提交前请先搜一下已有 issue，避免重复。
+
+  - type: input
+    id: version
+    attributes:
+      label: 项目版本
+      description: 出问题的版本号。Koishi 插件看控制台或 package.json，DSH 插件看 profile 里装的版本。
+      placeholder: 例如 0.1.1
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: 运行环境
+      description: 运行时、宿主程序版本、操作系统。
+      placeholder: |
+        例如：
+        Koishi 4.18.11 / Node 20.12.2 / Windows 11 23H2
+        适配器：onebot + NapCat 4.x
+        或：DeepSeek Harness 0.x / Windows 11
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从干净状态开始，一步步写出怎么触发这个问题。
+      placeholder: |
+        1. 启用插件，配置填 ...
+        2. 在群里发送 ...
+        3. 看到 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+      description: 你认为正确的情况应该是什么样。
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 实际发生了什么。有截图或录屏可以直接拖进来。
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / 报错
+      description: 控制台或终端里的相关输出。没有就写“无”。
+      render: shell
+    validations:
+      required: false
+
+  - type: textarea
+    id: config
+    attributes:
+      label: 相关配置
+      description: 出问题的那段配置。**请先删掉 token、cookie、API Key、QQ 号等敏感信息。**
+      render: yaml
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已经搜索过已有 issue，没有找到相同问题
+          required: true
+        - label: 我使用的已经是最新版本
+          required: true
+        - label: 上面的配置和日志里没有包含敏感信息
+          required: true

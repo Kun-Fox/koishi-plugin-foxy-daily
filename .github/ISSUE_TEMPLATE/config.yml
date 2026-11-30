@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 使用问题 / 配置咨询
+    url: https://github.com/Kun-Fox/Kun-Fox/issues/new
+    about: 不确定是不是 bug、只是想问怎么配置，可以直接到主页仓库提问。
