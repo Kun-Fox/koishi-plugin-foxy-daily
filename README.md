@@ -185,6 +185,21 @@ maxImages: 9
 
 每日动态的 `publish_daily_digest` 工具会给出可选 `mood` 字段（1-3 个关键词）。插件用 `mood` 在 ChatLuna Memes 的全部表情包里搜索；找不到就随机取一张。不需要选择表情包名、路径或 provider。未安装 `koishi-plugin-chatluna-memes`、服务不可用或取图失败时只记日志，不影响文字发布。
 
+## 让 AI 现画配图
+
+开启 `enableDrawImage` 后，发布动态时会调用 `koishi-plugin-chatluna-foxy-draw` 的服务现画一张图作为配图。相关配置：
+
+| 配置 | 说明 |
+| --- | --- |
+| `enableDrawImage` | 是否现画配图（需安装并启用 foxy-draw） |
+| `drawImageSize` | 出图尺寸，默认 `1024x1024` |
+| `drawImageKind` | 呈现方式：`auto` / `drawing` / `photo` / `note` |
+| `drawImageReference` | 参考图：可填**文件名**、**多个文件名**（英文逗号分隔），或**一个目录的绝对路径**；文件名须落在 foxy-draw 的参考图目录里 |
+| `drawImageReferenceMax` | 填的是目录时，最多取几张（默认 1，按文件名排序取前几张） |
+| `drawImagePrompt` | 固定提示词，拼在动态正文后面；默认「画面里只出现她一个人，单人出镜，不要出现第二个人。」 |
+
+配图和文字一致，用参考图时不要在正文里描述人物的长相、性别、服装——这些交给参考图。目录里取到的文件名若不在 foxy-draw 的参考图目录，会跳过并在日志里说明。
+
 ## 限制
 
 - QQ 空间 Cookie 会过期；过期后需要协议端重新登录，插件会尝试重新获取。
