@@ -44,6 +44,8 @@ npm install koishi-plugin-foxy-daily
 | --- | --- | --- |
 | `platform` | `auto` | 获取 QQ 空间 Cookie 的协议：`auto` / `onebot` / `milky` |
 | `selfId` | 空 | 指定机器人；留空自动选在线机器人 |
+| `qzoneLogin` | `auto` | QQ 空间登录方式：`auto` 优先用扫码保存的会话、失败回退协议端 Cookie；`napcat` 只用协议端 Cookie；`qrcode` 只用扫码会话 |
+| `qzoneSessionFile` | `data/foxy-daily/qzone-session.json` | 扫码登录会话的保存路径 |
 | `allowUserIds` | `[]` | 允许使用指令和工具的用户 QQ；**为空时全部拒绝** |
 | `watchUserIds` | `[]` | 额外读取动态的白名单 QQ（只读） |
 | `stateFile` | `data/foxy-daily/state.json` | 发布/评论/点赞幂等状态 |
@@ -124,6 +126,7 @@ npm install koishi-plugin-foxy-daily
 | --- | --- |
 | `daily` | 列出全部指令、功能与示例 |
 | `daily.status` | 查看状态、待重试任务、QQ 空间登录态 |
+| `daily.qzone.login` | 私聊扫码登录 QQ 空间并保存会话，二维码只发给本人 |
 | `daily.publish [from] [to]` | 手动发布；示例 `daily.publish 2026-11-03`、`daily.publish 2026-11-01 2026-11-03` |
 | `daily.comments [postId]` | 读取自己及白名单动态的评论；示例 `daily.comments 1234567890` |
 | `daily.reply <postId> <commentId> <content>` | 手动回复一条评论；示例 `daily.reply 1234567890 9876543210 谢谢你的评论` |
@@ -134,6 +137,17 @@ npm install koishi-plugin-foxy-daily
 | `daily.retry` | 立即重试待发布任务 |
 
 所有指令都要求 `session.userId` 在 `allowUserIds` 中。
+
+## QQ 空间扫码登录
+
+协议端返回的 QQ 空间 Cookie 缺少 `p_skey` 时（日志里常见“请先登录空间”“need login”），可以在私聊里执行 `daily.qzone.login`，用手机 QQ 扫描机器人发来的二维码确认登录。
+
+1. 确认执行者 QQ 在 `allowUserIds` 中；
+2. 私聊机器人发送 `daily.qzone.login`；
+3. 用手机 QQ 扫描二维码并确认；
+4. 登录成功后 Cookie 会保存到 `qzoneSessionFile`，后续定时动态、评论和点赞自动复用；`daily.status` 会显示 `usingQr` 和 `savedQrSession`。
+
+二维码 3 分钟内有效，超时或失效后重新执行指令即可；会话文件里是登录凭证，不要提交到仓库或发给别人。`qzoneLogin` 为 `auto` 时，扫码会话失效会自动回退协议端 Cookie；填 `qrcode` 则只使用扫码会话。
 
 ## ChatLuna / Character 工具
 

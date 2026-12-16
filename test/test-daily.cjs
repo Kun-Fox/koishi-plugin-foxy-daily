@@ -702,6 +702,7 @@ async function main() {
       assert.deepEqual(commands.map((item) => item.name.split(' ')[0]), [
         'daily',
         'daily.status',
+        'daily.qzone.login',
         'daily.publish',
         'daily.comments',
         'daily.reply',
