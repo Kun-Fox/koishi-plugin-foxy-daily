@@ -108,6 +108,51 @@ await test('runQrLogin completes the full QR flow with a mocked fetch', async ()
   assert.equal(calls.filter((url) => url.includes('/ptqrlogin')).length, 2)
 })
 
+await test('runQrLogin completes when success URL is check_sig with uin=', async () => {
+  const calls = []
+  const fetchImpl = async (url) => {
+    calls.push(url)
+    if (url.includes('/ptqrshow')) {
+      return new Response(Buffer.from('PNGDATA'), {
+        status: 200,
+        headers: { 'content-type': 'image/png', 'set-cookie': 'qrsig=sig456; Path=/' },
+      })
+    }
+    if (url.includes('/ptqrlogin')) {
+      return new Response(
+        "ptuiCB('0','0','https://ptlogin2.qzone.qq.com/check_sig?pttype=1&uin=987654321&service=ptqrlogin&nodirect=0&ptsigx=ABC&s_url=https%3A%2F%2Fqzs.qq.com%2Fqzone%2Fv5%2Floginsucc.html%3Fpara%3Dizone','0','登录成功！','昵称')",
+        { status: 200 },
+      )
+    }
+    if (url.includes('ptlogin2.qzone.qq.com/check_sig')) {
+      return new Response('', {
+        status: 302,
+        headers: { location: 'https://qzs.qq.com/qzone/v5/loginsucc.html?para=izone' },
+      })
+    }
+    if (url.includes('/qzone/v5/loginsucc.html')) {
+      return new Response('', {
+        status: 302,
+        headers: {
+          'set-cookie': 'p_skey=psk2; Path=/; Domain=.qq.com',
+          location: 'https://user.qzone.qq.com/987654321',
+        },
+      })
+    }
+    if (url.includes('user.qzone.qq.com/987654321')) {
+      return new Response('', {
+        status: 200,
+        headers: { 'set-cookie': 'p_uin=o987654321; Path=/; Domain=.qq.com' },
+      })
+    }
+    return new Response('', { status: 200 })
+  }
+  const grant = await runQrLogin({ fetchImpl, pollIntervalMs: 1, timeoutMs: 5000 })
+  assert.equal(grant.accountId, '987654321')
+  assert.equal(grant.cookies.includes('p_skey=psk2'), true)
+  assert.equal(calls.some((url) => url.includes('check_sig')), true)
+})
+
 await test('session file round-trips', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'foxy-qr-'))
   const file = path.join(dir, 'qzone-session.json')
