@@ -25,6 +25,7 @@
 - `koishi-plugin-chatluna-livingmemory`（旧版 LivingMemory，读取记忆与人设）
 - 一个能提供 QQ 空间 Cookie 的协议端：OneBot 11 / NapCat（`get_cookies`）或 Milky（`.cookies`）
 - `qzone-sdk@^0.3.3`（插件依赖）
+- 可选：FoxyQQ 便携版内置的 NapCat（或 NapCat 4.18.42+）提供 QQ 空间扩展 action，点赞、评论读取与回复会自动优先走这些 action；其他协议端自动回退 `qzone-sdk`
 
 ## 安装
 
@@ -44,12 +45,23 @@ npm install koishi-plugin-foxy-daily
 | --- | --- | --- |
 | `platform` | `auto` | 获取 QQ 空间 Cookie 的协议：`auto` / `onebot` / `milky` |
 | `selfId` | 空 | 指定机器人；留空自动选在线机器人 |
-| `qzoneLogin` | `auto` | QQ 空间登录方式：`auto` 优先用扫码保存的会话、失败回退协议端 Cookie；`napcat` 只用协议端 Cookie；`qrcode` 只用扫码会话 |
+| `qzoneLogin` | `auto` | QQ 空间登录方式：`auto` 优先用协议端 Cookie、协议端不可用时回退已保存的扫码会话；`napcat` 只用协议端 Cookie；`qrcode` 只用扫码会话 |
 | `qzoneSessionFile` | `data/foxy-daily/qzone-session.json` | 扫码登录会话的保存路径 |
 | `allowUserIds` | `[]` | 允许使用指令和工具的用户 QQ；**为空时全部拒绝** |
 | `watchUserIds` | `[]` | 额外读取动态的白名单 QQ（只读） |
 | `stateFile` | `data/foxy-daily/state.json` | 发布/评论/点赞幂等状态 |
 | `debug` | `false` | 调试日志 |
+
+### 协议端空间扩展（FoxyQQ / NapCat）
+
+当协议端实现提供了 QQ 空间 Web 线扩展 action 时，本插件自动优先使用它们，而不是用 `get_cookies` 的网页 Cookie 直连空间：
+
+- `get_qzone_msg_detail`：读取评论与楼中楼（映射为 `qzone-sdk` 的评论结构）
+- `set_qzone_like`：点赞/取消赞
+- `reply_qzone_comment`：回复评论（楼中楼自动传顶层父评论并点名作者）
+- `comment_qzone`：发表评论
+
+这些 action 内部由协议端用账号的 `p_skey` 签名，能避开网页 Cookie 缺少 `p_skey` 导致的「请先登录空间」；协议端不支持或调用失败时，自动回退 `qzone-sdk` 原有路径。FoxyQQ 便携版内置的 NapCat 4.18.28（SnowCat）已包含上述 action，FoxyQQ 侧不需要额外配置。
 
 ### 每日动态
 
@@ -140,14 +152,16 @@ npm install koishi-plugin-foxy-daily
 
 ## QQ 空间扫码登录
 
-协议端返回的 QQ 空间 Cookie 缺少 `p_skey` 时（日志里常见“请先登录空间”“need login”），可以在私聊里执行 `daily.qzone.login`，用手机 QQ 扫描机器人发来的二维码确认登录。
+默认 `qzoneLogin: auto` 与 livingdiary 一致：直接使用在线协议端的 Cookie 发布动态，不需要扫码。协议端暂时不可用或 Cookie 取不到时，会回退到已保存的扫码会话。
+
+如果协议端返回的 Cookie 没有 QQ 空间写权限（日志里常见“请先登录空间”“need login”），点赞和评论轮询会暂停，并在日志里提示一次；此时可以在私聊里执行 `daily.qzone.login`，用手机 QQ 扫描机器人发来的二维码确认登录，扫码成功后这两项轮询会自动恢复。
 
 1. 确认执行者 QQ 在 `allowUserIds` 中；
 2. 私聊机器人发送 `daily.qzone.login`；
 3. 用手机 QQ 扫描二维码并确认；
 4. 登录成功后 Cookie 会保存到 `qzoneSessionFile`，后续定时动态、评论和点赞自动复用；`daily.status` 会显示 `usingQr` 和 `savedQrSession`。
 
-二维码 3 分钟内有效，超时或失效后重新执行指令即可；会话文件里是登录凭证，不要提交到仓库或发给别人。`qzoneLogin` 为 `auto` 时，扫码会话失效会自动回退协议端 Cookie；填 `qrcode` 则只使用扫码会话。
+二维码 3 分钟内有效，超时或失效后重新执行指令即可；会话文件里是登录凭证，不要提交到仓库或发给别人。扫码会话接受 `p_skey`、`skey`、`skey2` 任意一个作为空间票据；`qzoneLogin` 填 `qrcode` 时只使用扫码会话。
 
 ## ChatLuna / Character 工具
 

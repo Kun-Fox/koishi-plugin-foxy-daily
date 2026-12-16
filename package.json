@@ -1,6 +1,6 @@
 {
   "name": "koishi-plugin-foxy-daily",
-  "version": "0.2.23",
+  "version": "0.2.24",
   "description": "Foxy Memory / LivingMemory-backed Qzone daily posts, nested comments, auto-like and public-feed tools for ChatLuna / Character.",
   "main": "lib/index.js",
   "files": [
@@ -68,6 +68,6 @@
     }
   },
   "scripts": {
-    "test": "node test/test-daily.cjs && node test/test-qzone-qr.cjs"
+    "test": "node test/test-daily.cjs && node test/test-qzone-qr.cjs && node test/test-qzone-actions.cjs"
   }
 }
