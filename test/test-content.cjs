@@ -90,3 +90,25 @@ test('NapCat detail and SDK summary both preserve media', async () => {
   manager.withClient = fn => fn({ getPost: () => ({ media: [] }) })
   assert.deepEqual((await manager.getPost(post)).media, post.media)
 })
+
+test('digest omits private entries even when a backend returns a mixed list', () => {
+  const { filterMemories } = require('../lib')
+  const createdAt = new Date()
+  const rows = [{ createdAt }, { createdAt, sensitive: true }, { createdAt, private: true }, { createdAt, ownerKey: 'a' }]
+  assert.deepEqual(filterMemories(rows, createdAt, createdAt), [rows[0]])
+})
+
+test('a private conversation can request a public digest without publishing its own text', async () => {
+  const service = new FoxyDailyService({
+    logger: () => console, baseDir: os.tmpdir(),
+    chatluna_foxy_memory: { hasPrivateContext: async () => true },
+  }, { stateFile: 'state.json', allowUserIds: ['a'] })
+  const session = { userId: 'a', isDirect: true }
+  service.runDigest = async () => ({ result: 'published', record: { postId: 'public' } })
+  service.publishContent = async () => ({ outcome: 'ok' })
+  for (const action of ['publish', 'reply']) {
+    await assert.rejects(service.handleTool(action, { content: '私聊正文' }, session), /隐私/)
+  }
+  assert.match(await service.handleTool('publish', {}, session), /public/)
+  assert.match(await service.handleTool('publish', { content: '公开内容' }, { ...session, isDirect: false }), /ok/)
+})
