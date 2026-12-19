@@ -112,3 +112,34 @@ test('a private conversation can request a public digest without publishing its 
   assert.match(await service.handleTool('publish', {}, session), /public/)
   assert.match(await service.handleTool('publish', { content: '公开内容' }, { ...session, isDirect: false }), /ok/)
 })
+
+test('generation uses the public diary and accounts for both art sources', async () => {
+  const when = new Date()
+  const service = Object.create(FoxyDailyService.prototype)
+  service.memoryService = () => ({ listDailyExperiences(preset, start, end) {
+    assert.equal(preset, 'preset')
+    assert.equal(start, when)
+    assert.equal(end, when)
+    return ['activity']
+  } })
+  service.getPresetId = () => 'preset'
+  assert.deepEqual(await service.listMemories({ start: when, end: when }), ['activity'])
+  service.config = { enableDrawImage: true, enableMemeImage: true, maxImages: 2 }
+  service.getMemeImages = async () => [{ name: 'smile.gif' }]
+  service.ctx = { foxyDraw: { available: true, draw: async () => ({base64: 'YWJj', mime: 'image/png'}) } }
+  service.logger = { info() {}, warn() {} }
+  const report = {}
+  const assets = await service.getImages('content', [], {}, null, null, null, report)
+  assert.deepEqual(report, { memes: 1, draw: '成功' })
+  assert.equal(assets[1].mimeType, 'image/png')
+  assert.match(assets[1].name, /[.]png$/)
+  service.ctx.foxyDraw.draw = async () => { throw new Error('请检查 codexHome') }
+  const partial = await service.getImages('other', [], {}, null, null, null, report)
+  assert.equal(report.draw, '图片读取失败')
+  assert.equal(partial.length, 1)
+})
+
+test('a verified zero-image receipt never exposes an unpublished attachment to comment replies', async () => {
+  const state = { data: { published: { day: { postId:'a', imageReport: {received:0}, images:1, attachments:[{note:'unpublished'}] } } } }
+  assert.equal(await describePost({state}, {id:'a', media:[]}), '')
+})
