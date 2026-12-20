@@ -74,7 +74,7 @@ test('cached picture goes to vision and its caption reaches the reply; missing i
   }
   const post = { id: 'a' }
   const imageContext = await describePost(service, post)
-  assert.match(buildReplyPrompt({ ...post, imageContext }, { content: '为什么选它' }, ''), /一张白图/)
+  assert.match(buildReplyPrompt({ ...post, imageContext }, { content: '为什么选这张图' }, ''), /一张白图/)
   await describePost(service, post)
   assert.equal(calls, 1)
   delete attachments[0].file
@@ -142,4 +142,48 @@ test('generation uses the public diary and accounts for both art sources', async
 test('a verified zero-image receipt never exposes an unpublished attachment to comment replies', async () => {
   const state = { data: { published: { day: { postId:'a', imageReport: {received:0}, images:1, attachments:[{note:'unpublished'}] } } } }
   assert.equal(await describePost({state}, {id:'a', media:[]}), '')
+})
+
+test('ordinary reactions never load or receive post visuals, even if the nickname mentions them', async () => {
+  const { mentionsPostImage } = require('../lib/digest')
+  for (const text of ['🙄','😄','[翻白眼]','[图片]','[CQ:face,id=14]','翻白眼干嘛','今年只剩11天','为什么选它','这张卡','图一乐','地图上']) {
+    assert.equal(mentionsPostImage(text), false, text)
+    assert.doesNotMatch(buildReplyPrompt({ownPost:true,imageContext:'wuyu'}, {content:text,author:{nickname:'配图'}}, ''), /wuyu/)
+  }
+  for (const text of ['为什么会发这张图','第二张是谁','图一怎么回事','怎么没有配图','这表情包也太应景了','这是谁画的','图呢','第二张呢']) {
+    assert.equal(mentionsPostImage(text), true, text)
+  }
+})
+
+test('reply runner separates author and commenter and blocks unsolicited image commentary', async () => {
+  const { CommentRunner } = require('../lib/comments')
+  const { JsonState } = require('../lib/state')
+  const state = new JsonState('')
+  state.save = async () => {}
+  let calls = 0, prompt, output = '乌鱼了喵，这表情包也太应景了'
+  const sent = []
+  const runner = new CommentRunner({
+    state, logger:{info(){}}, getPersona:()=>'', describePost(){ calls++; return 'wuyu' },
+    qzone:{accountId:'42',reply(post,comment,text){sent.push(text);return {outcome:'verified'}}},
+    getModel:()=>({invoke(messages){ prompt=messages[1].content; return {content:output} }}),
+  })
+  const post = {id:'p', authorId:'42', content:'打游戏吓一跳'}
+  const reply = content => runner._reply(post,{id:content,author:{id:'2'},content})
+  assert.equal((await reply('🙄')).reason,'unsolicited-image')
+  assert.doesNotMatch(prompt,/wuyu/)
+  assert.equal(sent.length,0)
+  output='吓了我一跳喵'
+  await reply('😄')
+  assert.equal(calls,0)
+  assert.deepEqual(sent,[output])
+  output='我当时就这个表情喵'
+  await reply('为什么发这张图？')
+  assert.match(prompt,/你自己随正文发的/)
+  assert.match(prompt,/wuyu/)
+  assert.equal(calls,1)
+  post.authorId='7'
+  await reply('这是什么图？')
+  assert.equal(calls,2)
+  assert.match(prompt,/其他人发表/)
+  assert.doesNotMatch(prompt,/你自己随正文发的/)
 })
