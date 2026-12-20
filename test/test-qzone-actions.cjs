@@ -119,7 +119,24 @@ async function main() {
   assert.equal(fb.outcome, 'verified')
   assert.equal(fb.via, 'sdk')
 
-  console.log('qzone actions: 6/6 PASS')
+  calls.length = 0
+  handler = async () => ({ status: 'failed', retcode: 1200, message: 'Unexpected status code: 403' })
+  await qzone.like(post)
+  assert.equal((await qzone.like(post)).via, 'sdk')
+  assert.equal(calls.length, 1)
+  const blocked = [...qzone.actionCooldowns.values()][0]
+  assert.equal(blocked.minutes, 30)
+  await qzone._tryAction('get_qzone_msg_detail', {})
+  assert.equal(calls.length, 2)
+  blocked.until = 0
+  await qzone.like(post)
+  const retry = [...qzone.actionCooldowns.values()][0]
+  assert.equal(retry.minutes, 60)
+  retry.until = 0
+  handler = async () => ({ status: 'ok', data: {} })
+  assert.equal((await qzone.like(post)).outcome, 'accepted')
+  assert.equal(qzone.actionCooldowns.size, 1)
+  console.log('qzone actions: 7/7 PASS')
   fs.rmSync(baseDir, { recursive: true, force: true })
 }
 
